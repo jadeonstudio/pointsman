@@ -4,7 +4,7 @@ import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
 import { SERVER_NAME, VERSION, fail, isObject } from './constants.mjs';
-import { atomicWrite, noSymlinks, ensureDir, readText, setMode } from './storage.mjs';
+import { atomicWrite, noSymlinks, ensureDir, checkDir, readText, setMode } from './storage.mjs';
 
 export const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const BEGIN = '# >>> pointsman managed';
@@ -384,7 +384,7 @@ export function applyInstallation(plan, { dryRun = false } = {}) {
     runtime: plan.runtime, typeSafeCredentialWritten: false, hostApprovalsChanged: false, skillsManaged: plan.skills !== false,
     hookChanges: plan.hookChanges, instructionBlocks: plan.instructionBlocks, hostTrustRequired: plan.hostTrustRequired,
     layaAgent: plan.layaAgent, launchctl: plan.launchctl };
-  if (dryRun) return report;
+  if (dryRun) { checkDir(plan.home, true); return report; }
   ensureDir(plan.home, true);
   const lock = path.join(plan.home, 'install.lock'); noSymlinks(lock);
   let lockFd;

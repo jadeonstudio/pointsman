@@ -103,3 +103,20 @@ test('custom Claude profiles do not silently write the wrong user configuration'
   assert.deepEqual(fs.readdirSync(f.user), []);
   f.install({ scope: 'project' }); assert.equal(fs.existsSync(path.join(f.user, '.mcp.json')), true);
 });
+const posix = process.platform === 'win32' ? { skip: 'POSIX modes' } : {};
+test('install --dry-run fails like the real install when the data home is not private', posix, t => {
+  const f = setup(t); fs.mkdirSync(f.home, { mode: 0o755 }); fs.chmodSync(f.home, 0o755);
+  const env = { ...f.env, POINTSMAN_HOME: f.home };
+  const dry = cli(['install', '--target', 'claude', '--dry-run'], env), real = cli(['install', '--target', 'claude'], env);
+  assert.equal(real.status, 2); assert.equal(JSON.parse(real.stderr).error, 'PRIVATE_DIRECTORY_REQUIRED');
+  assert.equal(dry.status, real.status); assert.equal(dry.stderr, real.stderr);
+  assert.equal(fs.statSync(f.home).mode & 0o777, 0o755); assert.deepEqual(fs.readdirSync(f.home), []);
+});
+test('install --dry-run with a missing data home succeeds and creates nothing; a 0700 home passes both', posix, t => {
+  const f = setup(t); const env = { ...f.env, POINTSMAN_HOME: f.home };
+  assert.equal(cli(['install', '--target', 'claude', '--dry-run'], env).status, 0); assert.deepEqual(fs.readdirSync(f.user), []);
+  fs.mkdirSync(f.home, { mode: 0o700 });
+  assert.equal(cli(['install', '--target', 'claude', '--dry-run'], env).status, 0);
+  const real = cli(['install', '--target', 'claude'], env); assert.equal(real.status, 0, real.stderr);
+  assert.equal(fs.statSync(f.home).mode & 0o777, 0o700);
+});

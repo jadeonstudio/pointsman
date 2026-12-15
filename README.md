@@ -70,6 +70,7 @@ These numbers describe agreement with a labeling model, not measured savings or 
 ## Install
 
 ```sh
+mkdir -p ~/.local/share/pointsman && chmod 700 ~/.local/share/pointsman   # the data home must be private (0700)
 git clone https://github.com/jadeonstudio/pointsman.git ~/.local/share/pointsman/repository
 cd ~/.local/share/pointsman/repository
 node bin/pointsman.mjs install --target claude --hooks --laya-agent --dry-run   # review the diff first

@@ -19,13 +19,19 @@ export function noSymlinks(target) {
     current = parent;
   }
 }
-export function ensureDir(dir, privateDir = false) {
-  noSymlinks(dir);
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const stat = fs.statSync(dir);
+function assertDir(dir, privateDir) {
+  const stat = fs.statSync(dir, { throwIfNoEntry: false });
+  if (!stat) return;
   if (!stat.isDirectory()) fail('UNSAFE_DIRECTORY');
   if (typeof process.getuid === 'function' && stat.uid !== process.getuid()) fail('WRONG_OWNER');
   if (privateDir && (stat.mode & 0o077)) fail('PRIVATE_DIRECTORY_REQUIRED');
+}
+// Read-only twin of ensureDir for dry runs: same checks, never creates or changes anything.
+export function checkDir(dir, privateDir = false) { noSymlinks(dir); assertDir(dir, privateDir); }
+export function ensureDir(dir, privateDir = false) {
+  noSymlinks(dir);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  assertDir(dir, privateDir);
 }
 export function readText(file, { optional = false, privateFile = false, maxBytes = 1048576 } = {}) {
   noSymlinks(file);
